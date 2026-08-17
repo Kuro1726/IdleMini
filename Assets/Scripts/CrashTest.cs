@@ -11,12 +11,14 @@ public class CrashTest : MonoBehaviour
             return;
         }
 
+        Crashlytics.Log("Bam nut Test Crash (non-fatal)");
         Crashlytics.LogException(new System.Exception("Test tu IdleMini"));
         Debug.Log("[CrashTest] Da gui non-fatal len Crashlytics.");
     }
 
     public void OnRealCrashButtonClicked()
     {
+        Crashlytics.Log("Bam nut Real Crash (fatal)");
         Debug.Log("[CrashTest] Bat dau de quy vo han...");
         Recurse(0);
     }

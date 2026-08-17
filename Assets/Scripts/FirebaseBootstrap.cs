@@ -17,7 +17,8 @@ public class FirebaseBootstrap : MonoBehaviour
                 IsReady = true;
                 // Uid tam thoi cua thiet bi, Phase 3 se doi sang uid Auth that.
                 Crashlytics.SetUserId(SystemInfo.deviceUniqueIdentifier);
-                Debug.Log("[Firebase] Ready");
+                Crashlytics.Log("App start, Firebase ready");
+                Debug.Log($"[Firebase] Ready, uid={SystemInfo.deviceUniqueIdentifier}");
             }
             else
             {
