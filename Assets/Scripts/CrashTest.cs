@@ -14,4 +14,17 @@ public class CrashTest : MonoBehaviour
         Crashlytics.LogException(new System.Exception("Test tu IdleMini"));
         Debug.Log("[CrashTest] Da gui non-fatal len Crashlytics.");
     }
+
+    public void OnRealCrashButtonClicked()
+    {
+        Debug.Log("[CrashTest] Bat dau de quy vo han...");
+        Recurse(0);
+    }
+
+    private int Recurse(int depth)
+    {
+        // Cong ket qua sau khi goi de quy -> khong phai tail-call, compiler khong the
+        // bien thanh vong lap -> stack that su day len tung frame -> StackOverflowException that.
+        return 1 + Recurse(depth + 1);
+    }
 }
