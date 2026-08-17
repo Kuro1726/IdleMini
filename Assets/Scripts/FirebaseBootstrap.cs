@@ -19,6 +19,7 @@ public class FirebaseBootstrap : MonoBehaviour
                 Crashlytics.SetUserId(SystemInfo.deviceUniqueIdentifier);
                 Crashlytics.Log("App start, Firebase ready");
                 Debug.Log($"[Firebase] Ready, uid={SystemInfo.deviceUniqueIdentifier}");
+                _ = RemoteConfigService.Instance.LoadConfig();
             }
             else
             {
