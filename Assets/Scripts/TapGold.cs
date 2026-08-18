@@ -16,7 +16,14 @@ public class TapGold : MonoBehaviour
 
     public void OnTapButtonClicked()
     {
-        gold++;
+        // P2-E1: chưa Fetch+Activate xong thì bỏ qua tap, tránh gold_per_tap đổi giá trị giữa chừng.
+        if (RemoteConfigService.Instance == null || !RemoteConfigService.Instance.IsLoaded)
+        {
+            Debug.Log("[TapGold] Đang tải Remote Config, chưa cho tap.");
+            return;
+        }
+
+        gold += (int)RemoteConfigService.Instance.GoldPerTap;
         tapCount++;
         UpdateGoldText();
 

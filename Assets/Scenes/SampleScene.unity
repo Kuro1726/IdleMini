@@ -1352,6 +1352,7 @@ GameObject:
   - component: {fileID: 1370591731}
   - component: {fileID: 1370591733}
   - component: {fileID: 1370591734}
+  - component: {fileID: 1370591735}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -1409,8 +1410,20 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d92832e2f405e0141bf4cc1c57b62b84, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::RemoteConfigService
+--- !u!114 &1370591735
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1370591730}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b00c3b61c7584772b5a5360734bdc507, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::AuthService
 --- !u!1 &1830444470
 GameObject:
   m_ObjectHideFlags: 0

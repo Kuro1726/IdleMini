@@ -10,15 +10,18 @@ public class FirebaseBootstrap : MonoBehaviour
     void Awake()
     {
         DontDestroyOnLoad(gameObject);
-        FirebaseApp.CheckAndFixDependenciesAsync().ContinueWithOnMainThread(task =>
+        FirebaseApp.CheckAndFixDependenciesAsync().ContinueWithOnMainThread(async task =>
         {
             if (task.Result == DependencyStatus.Available)
             {
                 IsReady = true;
-                // Uid tam thoi cua thiet bi, Phase 3 se doi sang uid Auth that.
-                Crashlytics.SetUserId(SystemInfo.deviceUniqueIdentifier);
                 Crashlytics.Log("App start, Firebase ready");
-                Debug.Log($"[Firebase] Ready, uid={SystemInfo.deviceUniqueIdentifier}");
+                Debug.Log("[Firebase] Ready");
+
+                // P3-B1: cho doi Auth tra ve uid that roi moi SetUserId, thay vi dung deviceUniqueIdentifier tam bo.
+                await AuthService.Instance.SignInAnonymous();
+                Crashlytics.SetUserId(AuthService.Instance.Uid);
+
                 _ = RemoteConfigService.Instance.LoadConfig();
             }
             else
