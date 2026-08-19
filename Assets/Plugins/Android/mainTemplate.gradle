@@ -18,6 +18,8 @@ dependencies {
     implementation 'com.google.firebase:firebase-config-unity:13.15.0' // Assets/Firebase/Editor/RemoteConfigDependencies.xml:23
     implementation 'com.google.firebase:firebase-crashlytics-ndk:20.1.0' // Assets/Firebase/Editor/CrashlyticsDependencies.xml:16
     implementation 'com.google.firebase:firebase-crashlytics-unity:13.15.0' // Assets/Firebase/Editor/CrashlyticsDependencies.xml:23
+    implementation 'com.google.firebase:firebase-firestore:26.5.0' // Assets/Firebase/Editor/FirestoreDependencies.xml:16
+    implementation 'com.google.firebase:firebase-firestore-unity:13.15.0' // Assets/Firebase/Editor/FirestoreDependencies.xml:23
     implementation 'com.google.signin:google-signin-support:1.0.4' // Assets/GoogleSignIn/Editor/GoogleSignInSupportDependencies.xml:9
 // Android Resolver Dependencies End
 **DEPS**}

@@ -23,6 +23,10 @@ public class FirebaseBootstrap : MonoBehaviour
                 Crashlytics.SetUserId(AuthService.Instance.Uid);
 
                 _ = RemoteConfigService.Instance.LoadConfig();
+
+                // P4-A6: load save cu (neu co) ngay luc mo app, truoc khi nguoi choi kip tap.
+                var save = await FirestoreService.Instance.LoadPlayer();
+                if (save != null) TapGold.Instance.ApplyLoadedSave(save);
             }
             else
             {
