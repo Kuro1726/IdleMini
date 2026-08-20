@@ -1,7 +1,11 @@
+using System;
+using System.Threading.Tasks;
+using Firebase.Storage;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityEngine.UI;
 
-// P5-A3: chuan bi san 1 Texture2D de sau nay P5-A4 (dang tam hoan, cho Blaze) PutBytesAsync len Storage.
+// P5-A3: chuan bi san 1 Texture2D de P5-A4 PutBytesAsync len Storage.
 // Khong dung plugin gallery/camera native (project chua co san) - dung placeholder Texture2D theo dung
 // huong "hoac tam dung 1 Texture2D co san trong project" ma plan cho phep.
 public class AvatarPicker : MonoBehaviour
@@ -15,7 +19,104 @@ public class AvatarPicker : MonoBehaviour
     {
         SelectedAvatar = placeholderAvatar != null ? placeholderAvatar : GeneratePlaceholderTexture();
         avatarPreview.texture = SelectedAvatar;
-        Debug.Log($"[AvatarPicker] Da chon avatar {SelectedAvatar.width}x{SelectedAvatar.height}, san sang cho PutBytesAsync (P5-A4).");
+        Debug.Log($"[AvatarPicker] Da chon avatar {SelectedAvatar.width}x{SelectedAvatar.height}, san sang upload.");
+    }
+
+    // P5-A4: nut rieng de upload, tach khoi OnPickAvatarButtonClicked - chon anh va upload la 2 buoc
+    // khac nhau, nguoi choi co the chon roi xem preview truoc khi quyet dinh upload that.
+    public async void OnUploadAvatarButtonClicked()
+    {
+        if (SelectedAvatar == null)
+        {
+            Debug.LogWarning("[AvatarPicker] Chua chon avatar, bam \"Pick Avatar\" truoc.");
+            return;
+        }
+
+        try
+        {
+            await StorageService.Instance.UploadAvatar(SelectedAvatar);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[AvatarPicker] Upload avatar that bai: {ex}");
+        }
+    }
+
+    // P5-B1: tai bang GetBytesAsync (qua Firebase Storage SDK) roi gan lai avatarPreview - dung RawImage
+    // voi nut Pick/Upload o tren de thay ro: preview truoc la anh local, sau khi bam nut nay la anh tai ve tu Storage.
+    public async void OnDownloadViaBytesButtonClicked()
+    {
+        try
+        {
+            Texture2D tex = await StorageService.Instance.DownloadAvatarBytes();
+            avatarPreview.texture = tex;
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[AvatarPicker] Download (GetBytesAsync) that bai: {ex}");
+        }
+    }
+
+    // P5-B2: cach thu 2 - lay download URL tu Storage SDK (GetAvatarDownloadUrl), roi tai bang
+    // UnityWebRequestTexture (HTTP GET thuan, khong qua Storage SDK). So voi OnDownloadViaBytesButtonClicked:
+    // GetBytesAsync di qua Storage SDK + Rules moi request, con duong URL nay mang san download token nen
+    // request HTTP GET tu no bo qua Rules - phu hop de nhung vao CDN/<img> ngoai app, khong phu hop neu can
+    // Rules chan theo tung request.
+    public async void OnDownloadViaUrlButtonClicked()
+    {
+        try
+        {
+            Uri url = await StorageService.Instance.GetAvatarDownloadUrl();
+            Texture2D tex = await DownloadTextureViaUnityWebRequest(url.ToString());
+            avatarPreview.texture = tex;
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[AvatarPicker] Download (UnityWebRequestTexture) that bai: {ex}");
+        }
+    }
+
+    async Task<Texture2D> DownloadTextureViaUnityWebRequest(string url)
+    {
+        using UnityWebRequest request = UnityWebRequestTexture.GetTexture(url);
+        await request.SendWebRequest();
+
+        if (request.result != UnityWebRequest.Result.Success)
+        {
+            throw new Exception($"{request.result}: {request.error}");
+        }
+
+        Debug.Log($"[AvatarPicker] Download (UnityWebRequestTexture) xong, {request.downloadedBytes} bytes");
+        return DownloadHandlerTexture.GetContent(request);
+    }
+
+    // P5-B3: giong OnUploadAvatarButtonClicked nhung dung UploadAvatarWithProgress - Progress<UploadState>
+    // tu dong goi callback tren main thread (capture SynchronizationContext luc tao), nen Debug.Log/gan UI
+    // ben trong callback an toan, khong can ContinueWithOnMainThread nhu FirebaseBootstrap.
+    public async void OnUploadAvatarWithProgressButtonClicked()
+    {
+        if (SelectedAvatar == null)
+        {
+            Debug.LogWarning("[AvatarPicker] Chua chon avatar, bam \"Pick Avatar\" truoc.");
+            return;
+        }
+
+        var progress = new Progress<UploadState>(state =>
+        {
+            double percent = state.TotalByteCount > 0
+                ? 100.0 * state.BytesTransferred / state.TotalByteCount
+                : 0;
+            Debug.Log($"[AvatarPicker] Upload progress: {state.BytesTransferred}/{state.TotalByteCount} bytes ({percent:F0}%)");
+        });
+
+        try
+        {
+            await StorageService.Instance.UploadAvatarWithProgress(SelectedAvatar, progress);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[AvatarPicker] Upload (co progress) that bai: {ex}");
+        }
     }
 
     // Placeholder don gian khi chua co anh that: 1 o mau ngau nhien de nhin thay ro moi lan bam nut la 1 "anh" khac.
@@ -23,7 +124,7 @@ public class AvatarPicker : MonoBehaviour
     {
         const int size = 256;
         var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        Color fill = Random.ColorHSV(0f, 1f, 0.5f, 0.8f, 0.7f, 1f);
+        Color fill = UnityEngine.Random.ColorHSV(0f, 1f, 0.5f, 0.8f, 0.7f, 1f);
         var pixels = new Color[size * size];
         for (int i = 0; i < pixels.Length; i++) pixels[i] = fill;
         tex.SetPixels(pixels);
