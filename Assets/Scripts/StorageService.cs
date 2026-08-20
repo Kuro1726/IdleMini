@@ -48,10 +48,47 @@ public class StorageService : MonoBehaviour
         var avatarRef = storage.GetReference($"avatars/{uid}.png");
         byte[] data = await avatarRef.GetBytesAsync(5 * 1024 * 1024);
 
+        AvatarCache.Save(uid, data); // P5-C1: luu lai local, P5-C2 se doc file nay truoc khi goi Storage
+
         var tex = new Texture2D(2, 2);
         tex.LoadImage(data);
         Debug.Log($"[Storage] Download (GetBytesAsync) xong, uid={uid}, size={data.Length} bytes");
         return tex;
+    }
+
+    // P5-C2+C3: kiem tra AvatarCache truoc, nhung KHONG chi hoi "co file khong" (kieu P5-C2 ban dau) -
+    // ma hoi them "noi dung co con khop server khong" (P5-C3). GetMetadataAsync() la request NHE (chi
+    // metadata, khong tai anh) nen van re hon nhieu so voi GetBytesAsync toan bo anh - day la cach biet
+    // "co can tai lai" ma khong phai tai het moi biet duoc. Dung Md5Hash (hash noi dung file that) thay
+    // vi Generation - da test thuc te tren Unity Editor va Generation luon tra ve 2147483647 (sentinel
+    // gia, SDK Editor khong map dung field nay), Md5Hash dang tin cay hon.
+    public async Task<Texture2D> LoadAvatarCacheFirst()
+    {
+        EnsureStorage();
+
+        string uid = AuthService.Instance.Uid;
+        var avatarRef = storage.GetReference($"avatars/{uid}.png");
+        StorageMetadata metadata = await avatarRef.GetMetadataAsync();
+
+        bool cacheFresh = AvatarCache.TryLoad(uid, out byte[] cachedData)
+            && AvatarCache.TryLoadContentHash(uid, out string cachedHash)
+            && cachedHash == metadata.Md5Hash;
+
+        if (cacheFresh)
+        {
+            var tex = new Texture2D(2, 2);
+            tex.LoadImage(cachedData);
+            Debug.Log($"[Storage] Cache con moi (md5={metadata.Md5Hash} khop) - KHONG tai lai anh.");
+            return tex;
+        }
+
+        Debug.Log($"[Storage] Cache cu hoac chua co (server md5={metadata.Md5Hash}), tai lai anh.");
+        byte[] data = await avatarRef.GetBytesAsync(5 * 1024 * 1024);
+        AvatarCache.Save(uid, data, metadata.Md5Hash);
+
+        var freshTex = new Texture2D(2, 2);
+        freshTex.LoadImage(data);
+        return freshTex;
     }
 
     // P5-B2 (nua dau): GetDownloadUrlAsync tra ve URL co kem download token. AvatarPicker se dung
@@ -79,7 +116,7 @@ public class StorageService : MonoBehaviour
         var avatarRef = storage.GetReference($"avatars/{uid}.png");
         byte[] png = texture.EncodeToPNG();
 
-        await avatarRef.PutBytesAsync(png, default, progress);
-        Debug.Log($"[Storage] Upload (co progress) avatar xong, uid={uid}, size={png.Length} bytes");
+        StorageMetadata uploadedMetadata = await avatarRef.PutBytesAsync(png, default, progress);
+        Debug.Log($"[Storage] Upload (co progress) avatar xong, uid={uid}, size={png.Length} bytes, md5-tu-upload={uploadedMetadata.Md5Hash}");
     }
 }

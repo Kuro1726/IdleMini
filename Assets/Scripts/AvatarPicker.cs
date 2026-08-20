@@ -57,6 +57,23 @@ public class AvatarPicker : MonoBehaviour
         }
     }
 
+    // P5-C2+C3: mo phong "mo app len" - goi ham cache-first, KHONG phai OnDownloadViaBytesButtonClicked
+    // (ham do luon goi Storage). Tu P5-C3, ham nay so sanh Md5Hash moi lan bam (GetMetadataAsync, nhe) -
+    // upload avatar moi (P5-A4) roi bam nut nay se tu dong phat hien cache cu va tai lai, khong con bi
+    // "dinh" mai 1 anh cu nhu ban P5-C2 dau tien.
+    public async void OnLoadAvatarCacheFirstButtonClicked()
+    {
+        try
+        {
+            Texture2D tex = await StorageService.Instance.LoadAvatarCacheFirst();
+            avatarPreview.texture = tex;
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[AvatarPicker] Load avatar (cache-first) that bai: {ex}");
+        }
+    }
+
     // P5-B2: cach thu 2 - lay download URL tu Storage SDK (GetAvatarDownloadUrl), roi tai bang
     // UnityWebRequestTexture (HTTP GET thuan, khong qua Storage SDK). So voi OnDownloadViaBytesButtonClicked:
     // GetBytesAsync di qua Storage SDK + Rules moi request, con duong URL nay mang san download token nen
