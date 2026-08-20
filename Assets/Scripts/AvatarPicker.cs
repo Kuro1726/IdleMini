@@ -165,6 +165,81 @@ public class AvatarPicker : MonoBehaviour
         }
     }
 
+    // P6-C5: giong OnLoadIconViaAddressablesButtonClicked nhung load 'avatar_1' - asset nay nam trong group
+    // Remote_Avatars (Remote.LoadPath = URL), KHONG nhu icon_item1 luon nhung san trong apk. Nut nay moi thuc
+    // su kiem chung duoc viec tai qua mang LAN (P6-C5) va thi nghiem tat hosting (P6-C6).
+    private AsyncOperationHandle<Sprite> _avatarHandle;
+
+    public async void OnLoadRemoteAvatarViaAddressablesButtonClicked()
+    {
+        if (_avatarHandle.IsValid())
+        {
+            Addressables.Release(_avatarHandle);
+        }
+
+        _avatarHandle = Addressables.LoadAssetAsync<Sprite>("avatar_1");
+
+        try
+        {
+            Sprite sprite = await _avatarHandle.Task;
+            avatarPreview.texture = sprite.texture;
+            Debug.Log($"[AvatarPicker] Da load 'avatar_1' qua Addressables (Remote), {sprite.texture.width}x{sprite.texture.height}");
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[AvatarPicker] Load Addressables 'avatar_1' (Remote) that bai: {ex}");
+        }
+    }
+
+    // P6-E1: GetDownloadSizeAsync tra ve so byte CAN tai (0 neu bundle da cache san) - goi truoc
+    // LoadAssetAsync/DownloadDependenciesAsync de hien "Can tai X MB" cho nguoi choi biet truoc,
+    // khong phai tai roi moi biet nang nhe bao nhieu.
+    public async void OnCheckAvatarDownloadSizeButtonClicked()
+    {
+        try
+        {
+            long bytes = await Addressables.GetDownloadSizeAsync("avatar_1").Task;
+            if (bytes > 0)
+            {
+                Debug.Log($"[AvatarPicker] 'avatar_1' can tai {bytes / 1024f / 1024f:F2} MB.");
+            }
+            else
+            {
+                Debug.Log("[AvatarPicker] 'avatar_1' da co san (cache hoac local), khong can tai.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[AvatarPicker] GetDownloadSizeAsync 'avatar_1' that bai: {ex}");
+        }
+    }
+
+    // P6-E2: DownloadDependenciesAsync tai rieng bundle ve may TRUOC, tach khoi luc goi LoadAssetAsync -
+    // muc dich la tai san khi con o man hinh lobby/loading, de luc thuc su can hien anh (vd mo popup avatar)
+    // khong phai cho tai giua chung. autoReleaseHandle=false de P6-E3 doc PercentComplete tren cung handle
+    // nay trong luc dang tai (Release ngay se mat handle truoc khi doc duoc tien do).
+    private AsyncOperationHandle _avatarDownloadHandle;
+
+    public async void OnPreloadAvatarButtonClicked()
+    {
+        if (_avatarDownloadHandle.IsValid())
+        {
+            Addressables.Release(_avatarDownloadHandle);
+        }
+
+        _avatarDownloadHandle = Addressables.DownloadDependenciesAsync("avatar_1", false);
+
+        try
+        {
+            await _avatarDownloadHandle.Task;
+            Debug.Log("[AvatarPicker] Preload 'avatar_1' xong, san sang hien ngay khong can cho tai.");
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[AvatarPicker] DownloadDependenciesAsync 'avatar_1' that bai: {ex}");
+        }
+    }
+
     // Placeholder don gian khi chua co anh that: 1 o mau ngau nhien de nhin thay ro moi lan bam nut la 1 "anh" khac.
     private Texture2D GeneratePlaceholderTexture()
     {
