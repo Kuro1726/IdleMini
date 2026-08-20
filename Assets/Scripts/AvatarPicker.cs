@@ -2,7 +2,9 @@ using System;
 using System.Threading.Tasks;
 using Firebase.Storage;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
 using UnityEngine.Networking;
+using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.UI;
 
 // P5-A3: chuan bi san 1 Texture2D de P5-A4 PutBytesAsync len Storage.
@@ -133,6 +135,33 @@ public class AvatarPicker : MonoBehaviour
         catch (Exception ex)
         {
             Debug.LogError($"[AvatarPicker] Upload (co progress) that bai: {ex}");
+        }
+    }
+
+    // P6-A5: load Sprite bang address dat o P6-A4 (khong phai path file) - Addressables tu tim asset qua
+    // catalog, dung lai avatarPreview (RawImage) de thay ro day la nguon anh khac (Addressables), khong phai
+    // Storage nhu cac nut tren. Giu handle lai vi asset load qua Addressables phai Release() thu cong,
+    // khac Texture2D thuong (GC tu don).
+    private AsyncOperationHandle<Sprite> _iconHandle;
+
+    public async void OnLoadIconViaAddressablesButtonClicked()
+    {
+        if (_iconHandle.IsValid())
+        {
+            Addressables.Release(_iconHandle);
+        }
+
+        _iconHandle = Addressables.LoadAssetAsync<Sprite>("icon_item1");
+
+        try
+        {
+            Sprite sprite = await _iconHandle.Task;
+            avatarPreview.texture = sprite.texture;
+            Debug.Log($"[AvatarPicker] Da load 'icon_item1' qua Addressables, {sprite.texture.width}x{sprite.texture.height}");
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[AvatarPicker] Load Addressables 'icon_item1' that bai: {ex}");
         }
     }
 
