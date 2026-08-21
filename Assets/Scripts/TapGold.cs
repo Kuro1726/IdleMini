@@ -34,7 +34,7 @@ public class TapGold : MonoBehaviour
 
     private void AutoSave() => _ = SyncGold();
 
-    // P4-A6: goi tu FirebaseBootstrap sau khi FirestoreService.LoadPlayer() tra ve save co san.
+    // P4-A6: goi tu GameBootstrap sau khi FirestoreService.LoadPlayer() tra ve save co san.
     public void ApplyLoadedSave(PlayerSave save)
     {
         gold = (int)save.Gold;
@@ -66,7 +66,7 @@ public class TapGold : MonoBehaviour
         tapCount++;
         UpdateGoldText();
 
-        if (!FirebaseBootstrap.IsReady) return;
+        if (!GameBootstrap.IsReady) return;
         Crashlytics.SetCustomKey("gold", gold.ToString());
         Crashlytics.SetCustomKey("tap_count", tapCount.ToString());
         Crashlytics.SetCustomKey("scene_name", SceneManager.GetActiveScene().name);

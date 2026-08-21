@@ -15,7 +15,7 @@ public class StorageService : MonoBehaviour
     }
 
     // Giong AuthService.EnsureAuth() / FirestoreService.EnsureDb(): tranh goi DefaultInstance
-    // truoc khi CheckAndFixDependenciesAsync ben FirebaseBootstrap chay xong.
+    // truoc khi CheckAndFixDependenciesAsync ben GameBootstrap chay xong.
     void EnsureStorage()
     {
         if (storage != null) return;

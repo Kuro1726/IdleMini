@@ -27,7 +27,7 @@ public class AuthService : MonoBehaviour
     }
 
     // Khong duoc goi FirebaseAuth.DefaultInstance trong Awake(): CheckAndFixDependenciesAsync ben
-    // FirebaseBootstrap chay bat dong bo, khong dam bao xong truoc Awake() cua script nay -> race condition
+    // GameBootstrap chay bat dong bo, khong dam bao xong truoc Awake() cua script nay -> race condition
     // -> "Don't call Firebase functions before CheckDependencies has finished". Chi khoi tao auth khi thuc su dung.
     void EnsureAuth()
     {

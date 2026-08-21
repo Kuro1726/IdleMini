@@ -17,7 +17,7 @@ public class FirestoreService : MonoBehaviour
     }
 
     // Giong AuthService.EnsureAuth(): tranh goi DefaultInstance trong Awake(), phong race condition
-    // voi CheckAndFixDependenciesAsync() ben FirebaseBootstrap chua chay xong.
+    // voi CheckAndFixDependenciesAsync() ben GameBootstrap chua chay xong.
     void EnsureDb()
     {
         if (db != null) return;

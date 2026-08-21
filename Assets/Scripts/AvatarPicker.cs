@@ -113,7 +113,7 @@ public class AvatarPicker : MonoBehaviour
 
     // P5-B3: giong OnUploadAvatarButtonClicked nhung dung UploadAvatarWithProgress - Progress<UploadState>
     // tu dong goi callback tren main thread (capture SynchronizationContext luc tao), nen Debug.Log/gan UI
-    // ben trong callback an toan, khong can ContinueWithOnMainThread nhu FirebaseBootstrap.
+    // ben trong callback an toan, khong can ContinueWithOnMainThread nhu GameBootstrap.
     public async void OnUploadAvatarWithProgressButtonClicked()
     {
         if (SelectedAvatar == null)
