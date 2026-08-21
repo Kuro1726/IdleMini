@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Threading.Tasks;
 using Firebase.Storage;
 using UnityEngine;
@@ -14,6 +15,7 @@ public class AvatarPicker : MonoBehaviour
 {
     [SerializeField] private RawImage avatarPreview;
     [SerializeField] private Texture2D placeholderAvatar; // gan trong Inspector neu co san 1 anh; de trong thi tu sinh
+    [SerializeField] private Slider avatarDownloadProgressSlider; // P6-E3: gan AvatarDownloadProgressSlider trong Inspector
 
     public Texture2D SelectedAvatar { get; private set; }
 
@@ -218,10 +220,25 @@ public class AvatarPicker : MonoBehaviour
     // muc dich la tai san khi con o man hinh lobby/loading, de luc thuc su can hien anh (vd mo popup avatar)
     // khong phai cho tai giua chung. autoReleaseHandle=false de P6-E3 doc PercentComplete tren cung handle
     // nay trong luc dang tai (Release ngay se mat handle truoc khi doc duoc tien do).
+    //
+    // 2 bug tung gap phai o day (da dieu tra bang workflow, trace thang vao source Addressables package):
+    // (1) AsyncOperationHandle.Task KHONG BAO GIO throw khi that bai - AsyncOperationBase goi TrySetResult
+    // ca luc thanh cong lan that bai, khong bao gio TrySetException. Nen catch (Exception) o day la dead
+    // code cho loi tai that - PHAI tu check handle.Status == Failed sau khi await xong.
+    // (2) _avatarDownloadHandle la field dung chung giua ham nay va PreloadAvatarWithProgressRoutine - neu
+    // bam 2 nut gan nhau, nut sau Release()+ghi de field ngay giua luc nut truoc con dang chay/dang doc
+    // (dac biet Coroutine kia doc field nay MOI FRAME, khong phai 1 lan) se lam "mo coi" operation goc,
+    // khong ai doc duoc ket qua that/thanh cong cua no nua. Fix: guard khong cho goi lai khi dang chay.
     private AsyncOperationHandle _avatarDownloadHandle;
 
     public async void OnPreloadAvatarButtonClicked()
     {
+        if (_avatarDownloadHandle.IsValid() && !_avatarDownloadHandle.IsDone)
+        {
+            Debug.LogWarning("[AvatarPicker] Preload 'avatar_1' dang chay, bo qua lan bam nay.");
+            return;
+        }
+
         if (_avatarDownloadHandle.IsValid())
         {
             Addressables.Release(_avatarDownloadHandle);
@@ -232,11 +249,72 @@ public class AvatarPicker : MonoBehaviour
         try
         {
             await _avatarDownloadHandle.Task;
+
+            if (_avatarDownloadHandle.Status == AsyncOperationStatus.Failed)
+            {
+                Debug.LogError($"[AvatarPicker] DownloadDependenciesAsync 'avatar_1' that bai: {_avatarDownloadHandle.OperationException}");
+                return;
+            }
+
             Debug.Log("[AvatarPicker] Preload 'avatar_1' xong, san sang hien ngay khong can cho tai.");
         }
         catch (Exception ex)
         {
             Debug.LogError($"[AvatarPicker] DownloadDependenciesAsync 'avatar_1' that bai: {ex}");
+        }
+    }
+
+    // P6-E3: giong OnPreloadAvatarButtonClicked nhung vua tai vua doc handle.PercentComplete moi frame
+    // de gan len Slider - day la thanh loading THAT se dung lai o Phase 7, khong phai thanh gia lap chay
+    // theo thoi gian. Dung Coroutine (yield return null) - dung idiom Unity/Addressables khuyen dung cho
+    // kieu polling PercentComplete nay, dam bao luon chay tren main thread.
+    public void OnPreloadAvatarWithProgressButtonClicked()
+    {
+        StartCoroutine(PreloadAvatarWithProgressRoutine());
+    }
+
+    private IEnumerator PreloadAvatarWithProgressRoutine()
+    {
+        if (_avatarDownloadHandle.IsValid() && !_avatarDownloadHandle.IsDone)
+        {
+            Debug.LogWarning("[AvatarPicker] Preload 'avatar_1' dang chay, bo qua lan bam nay.");
+            yield break;
+        }
+
+        if (_avatarDownloadHandle.IsValid())
+        {
+            Addressables.Release(_avatarDownloadHandle);
+        }
+
+        _avatarDownloadHandle = Addressables.DownloadDependenciesAsync("avatar_1", false);
+
+        if (avatarDownloadProgressSlider != null)
+        {
+            avatarDownloadProgressSlider.value = 0f;
+        }
+
+        while (!_avatarDownloadHandle.IsDone)
+        {
+            if (avatarDownloadProgressSlider != null)
+            {
+                avatarDownloadProgressSlider.value = _avatarDownloadHandle.PercentComplete;
+            }
+
+            yield return null;
+        }
+
+        if (avatarDownloadProgressSlider != null)
+        {
+            avatarDownloadProgressSlider.value = 1f;
+        }
+
+        if (_avatarDownloadHandle.Status == AsyncOperationStatus.Failed)
+        {
+            Debug.LogError($"[AvatarPicker] Preload 'avatar_1' (co progress) that bai: {_avatarDownloadHandle.OperationException}");
+        }
+        else
+        {
+            Debug.Log("[AvatarPicker] Preload 'avatar_1' (co progress) xong.");
         }
     }
 
